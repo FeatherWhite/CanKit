@@ -49,6 +49,15 @@ internal static class ZlgEndpoint
         }
 
         var (chOpt, chCfg) = provider.GetChannelOptions();
+        if (ep.TryGet("res", out var resStr) || ep.TryGet("resistance", out resStr))
+        {
+            if (bool.TryParse(resStr, out var resBool))
+                chCfg.InternalRes(resBool);
+            else if (resStr == "1")
+                chCfg.InternalRes(true);
+            else if (resStr == "0")
+                chCfg.InternalRes(false);
+        }
         configure?.Invoke(chCfg);
         chCfg.UseChannelIndex(chIndex);
 

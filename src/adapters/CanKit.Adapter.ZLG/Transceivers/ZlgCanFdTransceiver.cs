@@ -21,26 +21,52 @@ namespace CanKit.Adapter.ZLG.Transceivers
         {
             unsafe
             {
-                var transmitData = stackalloc ZLGCAN.ZCAN_TransmitFD_Data[ZLGCAN.BATCH_COUNT];
-                var index = 0;
                 int sent = 0;
                 var echo = bus.Options.WorkMode == ChannelWorkMode.Echo;
+                var handle = ((ZlgCanBus)bus).Handle;
+                var fdBuf = stackalloc ZLGCAN.ZCAN_TransmitFD_Data[ZLGCAN.BATCH_COUNT];
+                var classicBuf = stackalloc ZLGCAN.ZCAN_Transmit_Data[ZLGCAN.BATCH_COUNT];
+                int fdIndex = 0;
+                int classicIndex = 0;
+
+                void FlushFd()
+                {
+                    if (fdIndex > 0)
+                    {
+                        sent += (int)ZLGCAN.ZCAN_TransmitFD(handle, fdBuf, (uint)fdIndex);
+                        fdIndex = 0;
+                    }
+                }
+
+                void FlushClassic()
+                {
+                    if (classicIndex > 0)
+                    {
+                        sent += (int)ZLGCAN.ZCAN_Transmit(handle, classicBuf, (uint)classicIndex);
+                        classicIndex = 0;
+                    }
+                }
+
                 foreach (var f in frames)
                 {
-                    if (index == ZLGCAN.BATCH_COUNT)
+                    if (f.FrameKind is CanFrameType.Can20)
                     {
-                        var re = ZLGCAN.ZCAN_TransmitFD(((ZlgCanBus)bus).Handle, transmitData, ZLGCAN.BATCH_COUNT);
-                        index = 0;
-                        if (re != ZLGCAN.BATCH_COUNT)
-                            return sent;
-                        sent += ZLGCAN.BATCH_COUNT;
+                        FlushFd();
+                        if (classicIndex == ZLGCAN.BATCH_COUNT)
+                            FlushClassic();
+                        f.ToTransmitData(bus.Options.TxRetryPolicy, echo, classicBuf, classicIndex++);
                     }
-                    if (f.FrameKind is not CanFrameType.CanFd)
-                        continue;
-                    f.ToTransmitFdData(bus.Options.TxRetryPolicy, echo, transmitData, index);
-                    index++;
+                    else if (f.FrameKind is CanFrameType.CanFd)
+                    {
+                        FlushClassic();
+                        if (fdIndex == ZLGCAN.BATCH_COUNT)
+                            FlushFd();
+                        f.ToTransmitFdData(bus.Options.TxRetryPolicy, echo, fdBuf, fdIndex++);
+                    }
                 }
-                return (int)(sent + ZLGCAN.ZCAN_TransmitFD(((ZlgCanBus)bus).Handle, transmitData, (uint)index));
+                FlushClassic();
+                FlushFd();
+                return sent;
             }
 
         }
@@ -49,26 +75,52 @@ namespace CanKit.Adapter.ZLG.Transceivers
         {
             unsafe
             {
-                var transmitData = stackalloc ZLGCAN.ZCAN_TransmitFD_Data[ZLGCAN.BATCH_COUNT];
-                var index = 0;
                 int sent = 0;
                 var echo = bus.Options.WorkMode == ChannelWorkMode.Echo;
+                var handle = ((ZlgCanBus)bus).Handle;
+                var fdBuf = stackalloc ZLGCAN.ZCAN_TransmitFD_Data[ZLGCAN.BATCH_COUNT];
+                var classicBuf = stackalloc ZLGCAN.ZCAN_Transmit_Data[ZLGCAN.BATCH_COUNT];
+                int fdIndex = 0;
+                int classicIndex = 0;
+
+                void FlushFd()
+                {
+                    if (fdIndex > 0)
+                    {
+                        sent += (int)ZLGCAN.ZCAN_TransmitFD(handle, fdBuf, (uint)fdIndex);
+                        fdIndex = 0;
+                    }
+                }
+
+                void FlushClassic()
+                {
+                    if (classicIndex > 0)
+                    {
+                        sent += (int)ZLGCAN.ZCAN_Transmit(handle, classicBuf, (uint)classicIndex);
+                        classicIndex = 0;
+                    }
+                }
+
                 foreach (var f in frames)
                 {
-                    if (index == ZLGCAN.BATCH_COUNT)
+                    if (f.FrameKind is CanFrameType.Can20)
                     {
-                        var re = ZLGCAN.ZCAN_TransmitFD(((ZlgCanBus)bus).Handle, transmitData, ZLGCAN.BATCH_COUNT);
-                        index = 0;
-                        if (re != ZLGCAN.BATCH_COUNT)
-                            return sent;
-                        sent += ZLGCAN.BATCH_COUNT;
+                        FlushFd();
+                        if (classicIndex == ZLGCAN.BATCH_COUNT)
+                            FlushClassic();
+                        f.ToTransmitData(bus.Options.TxRetryPolicy, echo, classicBuf, classicIndex++);
                     }
-                    if (f.FrameKind is not CanFrameType.CanFd)
-                        continue;
-                    f.ToTransmitFdData(bus.Options.TxRetryPolicy, echo, transmitData, index);
-                    index++;
+                    else if (f.FrameKind is CanFrameType.CanFd)
+                    {
+                        FlushClassic();
+                        if (fdIndex == ZLGCAN.BATCH_COUNT)
+                            FlushFd();
+                        f.ToTransmitFdData(bus.Options.TxRetryPolicy, echo, fdBuf, fdIndex++);
+                    }
                 }
-                return (int)(sent + ZLGCAN.ZCAN_TransmitFD(((ZlgCanBus)bus).Handle, transmitData, (uint)index));
+                FlushClassic();
+                FlushFd();
+                return sent;
             }
         }
 
@@ -76,16 +128,23 @@ namespace CanKit.Adapter.ZLG.Transceivers
         {
             unsafe
             {
-                var transmitData = stackalloc ZLGCAN.ZCAN_TransmitFD_Data[1];
                 var echo = bus.Options.WorkMode == ChannelWorkMode.Echo;
+
+                if (frame.FrameKind is CanFrameType.Can20)
+                {
+                    var transmitData = stackalloc ZLGCAN.ZCAN_Transmit_Data[1];
+                    frame.ToTransmitData(bus.Options.TxRetryPolicy, echo, transmitData, 0);
+                    return (int)ZLGCAN.ZCAN_Transmit(((ZlgCanBus)bus).Handle, transmitData, 1);
+                }
 
                 if (frame.FrameKind is not CanFrameType.CanFd)
                 {
-                    throw new InvalidOperationException("Zlg Fd transceiver requires CanFdFrame.");
+                    throw new InvalidOperationException("Zlg Fd transceiver requires CanFdFrame or CanClassicFrame.");
                 }
 
-                frame.ToTransmitFdData(bus.Options.TxRetryPolicy, echo, transmitData, 0);
-                return (int)ZLGCAN.ZCAN_TransmitFD(((ZlgCanBus)bus).Handle, transmitData, 1);
+                var transmitFdData = stackalloc ZLGCAN.ZCAN_TransmitFD_Data[1];
+                frame.ToTransmitFdData(bus.Options.TxRetryPolicy, echo, transmitFdData, 0);
+                return (int)ZLGCAN.ZCAN_TransmitFD(((ZlgCanBus)bus).Handle, transmitFdData, 1);
             }
         }
 

@@ -94,6 +94,7 @@ namespace CanKit.Adapter.ZLG.Utils
             {
                 re.frame.can_dlc = frame.Dlc;
                 re.frame.can_id = frame.ToCanID();
+                re.frame.__pad = (byte)(echo ? TX_ECHO_FLAG : 0);
                 Unsafe.CopyBlockUnaligned(re.frame.data, ptr, frame.Dlc);
                 re.transmit_type = (byte)((echo ? 2 : 0) + (txRetryPolicy == TxRetryPolicy.AlwaysRetry ? 0 : 1));
             }
@@ -122,10 +123,12 @@ namespace CanKit.Adapter.ZLG.Utils
             bool echo, ZCAN_Transmit_Data* header, int offset)
         {
             var data = header + offset;
+            *data = default;
             fixed (byte* ptr = frame.Data.Span)
             {
                 data->frame.can_dlc = frame.Dlc;
                 data->frame.can_id = frame.ToCanID();
+                data->frame.__pad = (byte)(echo ? TX_ECHO_FLAG : 0);
                 Unsafe.CopyBlockUnaligned(data->frame.data, ptr, frame.Dlc);
                 data->transmit_type = (byte)((echo ? 2 : 0) + (txRetryPolicy == TxRetryPolicy.AlwaysRetry ? 0 : 1));
             }
@@ -135,6 +138,7 @@ namespace CanKit.Adapter.ZLG.Utils
             bool echo, ZCAN_TransmitFD_Data* header, int offset)
         {
             var data = header + offset;
+            *data = default;
             fixed (byte* ptr = frame.Data.Span)
             {
                 data->frame.len = (byte)frame.Len;

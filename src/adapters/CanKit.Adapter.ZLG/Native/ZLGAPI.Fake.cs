@@ -731,10 +731,12 @@ public static class ZLGCAN
         public _ZCAN_CHANNEL_INIT_CONFIG config;
     }
 
-    [StructLayout(LayoutKind.Sequential)]
+    [StructLayout(LayoutKind.Explicit)]
     public struct _ZCAN_CHANNEL_INIT_CONFIG
     {
+        [FieldOffset(0)]
         public _ZCAN_CHANNEL_CAN_INIT_CONFIG can;
+        [FieldOffset(0)]
         public _ZCAN_CHANNEL_CANFD_INIT_CONFIG canfd;
     }
 
