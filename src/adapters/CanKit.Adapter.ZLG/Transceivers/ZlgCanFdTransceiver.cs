@@ -150,34 +150,108 @@ namespace CanKit.Adapter.ZLG.Transceivers
 
         public IEnumerable<CanReceiveData> Receive(ICanBus<IBusRTOptionsConfigurator> bus, int count = 1, int timeOut = 0)
         {
-            var pool = ArrayPool<ZLGCAN.ZCAN_ReceiveFD_Data>.Shared;
-            var buf = pool.Rent(ZLGCAN.BATCH_COUNT);
             if (count < 0) throw new ArgumentOutOfRangeException(nameof(count));
-            var stopWatch = new Stopwatch();
+            if (count == 0) yield break;
+
+            var handle = ((ZlgCanBus)bus).Handle;
+            var fdPool = ArrayPool<ZLGCAN.ZCAN_ReceiveFD_Data>.Shared;
+            var classicPool = ArrayPool<ZLGCAN.ZCAN_Receive_Data>.Shared;
+            var fdBuf = fdPool.Rent(ZLGCAN.BATCH_COUNT);
+            var classicBuf = classicPool.Rent(ZLGCAN.BATCH_COUNT);
+            var stopWatch = Stopwatch.StartNew();
             try
             {
                 while (count > 0)
                 {
-                    var remaining = (int)(timeOut - stopWatch.Elapsed.TotalMilliseconds);
-                    if (timeOut == -1)
-                        remaining = -1;
-                    var recCount = ZLGCAN.ZCAN_ReceiveFD(((ZlgCanBus)bus).Handle, buf, (uint)count, remaining);
-                    if (recCount == 0)
-                        yield break;
-                    for (int i = 0; i < recCount; i++)
+                    uint fdAvail = ZLGCAN.ZCAN_GetReceiveNum(handle, 1);
+                    uint classicAvail = ZLGCAN.ZCAN_GetReceiveNum(handle, 0);
+
+                    if (fdAvail == 0 && classicAvail == 0)
                     {
-                        yield return new CanReceiveData(buf[i].frame.FromReceiveData(bus.Options.BufferAllocator))
-                        {
-                            // ZLG timestamp is in microseconds
-                            ReceiveTimestamp = TimeSpan.FromTicks((long)buf[i].timestamp * 10)
-                        };
+                        if (timeOut == 0)
+                            yield break;
+
+                        if (timeOut > 0 && stopWatch.ElapsedMilliseconds >= timeOut)
+                            yield break;
+
+                        System.Threading.Thread.Sleep(1);
+                        continue;
                     }
-                    count -= (int)recCount;
+
+                    uint fdRec = 0;
+                    uint classicRec = 0;
+                    int budget = Math.Min(count, ZLGCAN.BATCH_COUNT);
+
+                    if (fdAvail > 0 && budget > 0)
+                    {
+                        uint toReadFd = (uint)Math.Min((ulong)fdAvail, (ulong)budget);
+                        fdRec = ZLGCAN.ZCAN_ReceiveFD(handle, fdBuf, toReadFd, 0);
+                        budget -= (int)fdRec;
+                    }
+
+                    if (classicAvail > 0 && budget > 0)
+                    {
+                        uint toReadClassic = (uint)Math.Min((ulong)classicAvail, (ulong)budget);
+                        classicRec = ZLGCAN.ZCAN_Receive(handle, classicBuf, toReadClassic, 0);
+                    }
+
+                    if (fdRec == 0 && classicRec == 0)
+                    {
+                        if (timeOut == 0 || (timeOut > 0 && stopWatch.ElapsedMilliseconds >= timeOut))
+                            yield break;
+
+                        System.Threading.Thread.Sleep(1);
+                        continue;
+                    }
+
+                    // Merge both queues in ascending hardware timestamp order
+                    int fi = 0;
+                    int ci = 0;
+                    while (fi < fdRec && ci < classicRec)
+                    {
+                        if (fdBuf[fi].timestamp <= classicBuf[ci].timestamp)
+                        {
+                            yield return new CanReceiveData(fdBuf[fi].frame.FromReceiveData(bus.Options.BufferAllocator))
+                            {
+                                ReceiveTimestamp = TimeSpan.FromTicks((long)fdBuf[fi].timestamp * 10)
+                            };
+                            fi++;
+                        }
+                        else
+                        {
+                            yield return new CanReceiveData(classicBuf[ci].frame.FromReceiveData(bus.Options.BufferAllocator))
+                            {
+                                ReceiveTimestamp = TimeSpan.FromTicks((long)classicBuf[ci].timestamp * 10)
+                            };
+                            ci++;
+                        }
+                    }
+
+                    while (fi < fdRec)
+                    {
+                        yield return new CanReceiveData(fdBuf[fi].frame.FromReceiveData(bus.Options.BufferAllocator))
+                        {
+                            ReceiveTimestamp = TimeSpan.FromTicks((long)fdBuf[fi].timestamp * 10)
+                        };
+                        fi++;
+                    }
+
+                    while (ci < classicRec)
+                    {
+                        yield return new CanReceiveData(classicBuf[ci].frame.FromReceiveData(bus.Options.BufferAllocator))
+                        {
+                            ReceiveTimestamp = TimeSpan.FromTicks((long)classicBuf[ci].timestamp * 10)
+                        };
+                        ci++;
+                    }
+
+                    count -= (int)(fdRec + classicRec);
                 }
             }
             finally
             {
-                pool.Return(buf);
+                fdPool.Return(fdBuf);
+                classicPool.Return(classicBuf);
             }
         }
     }

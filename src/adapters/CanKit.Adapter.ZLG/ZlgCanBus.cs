@@ -102,27 +102,34 @@ namespace CanKit.Adapter.ZLG
                     }
                 }
                 */
+                bool isFdDevice = (Options.Features & CanFeature.CanFd) != 0;
                 ZLGCAN.ZCAN_CHANNEL_INIT_CONFIG config = new ZLGCAN.ZCAN_CHANNEL_INIT_CONFIG
                 {
-                    can_type = (Options.Features & CanFeature.CanFd) != 0 ? 1U : 0U,
+                    can_type = isFdDevice ? 1U : 0U,
                 };
-                config.config.can.mode = (byte)options.WorkMode;
-                config.config.canfd.mode = (byte)options.WorkMode;
                 CanKitLogger.LogInformation($"ZLG: Initializing on '{options.ChannelIndex}', Mode={options.ProtocolMode}, Features={Options.Features}");
-                config.config.can.acc_code = 0;
-                config.config.can.acc_mask = 0xffffffff;
-                config.config.canfd.acc_code = 0;
-                config.config.canfd.acc_mask = 0xffffffff;
-                if (options.Filter.FilterRules.Count > 0)
+                if (isFdDevice)
                 {
-                    if (options.Filter.FilterRules[0] is FilterRule.Mask mask)
+                    config.config.canfd.mode = (byte)options.WorkMode;
+                    config.config.canfd.acc_code = 0;
+                    config.config.canfd.acc_mask = 0xffffffff;
+                    if (options.Filter.FilterRules.Count > 0 && options.Filter.FilterRules[0] is FilterRule.Mask mask)
+                    {
+                        config.config.canfd.acc_code = mask.AccCode;
+                        config.config.canfd.acc_mask = mask.AccMask;
+                        config.config.canfd.filter = (byte)mask.FilterIdType;
+                    }
+                }
+                else
+                {
+                    config.config.can.mode = (byte)options.WorkMode;
+                    config.config.can.acc_code = 0;
+                    config.config.can.acc_mask = 0xffffffff;
+                    if (options.Filter.FilterRules.Count > 0 && options.Filter.FilterRules[0] is FilterRule.Mask mask)
                     {
                         config.config.can.acc_code = mask.AccCode;
                         config.config.can.acc_mask = mask.AccMask;
                         config.config.can.filter = (byte)mask.FilterIdType;
-                        config.config.canfd.acc_code = mask.AccCode;
-                        config.config.canfd.acc_mask = mask.AccMask;
-                        config.config.canfd.filter = (byte)mask.FilterIdType;
                     }
                 }
 
@@ -133,12 +140,6 @@ namespace CanKit.Adapter.ZLG
                 _handle = handle;
                 NativeHandle = new BusNativeHandle(_handle.DangerousGetHandle());
                 ZlgErr.ThrowIfInvalid(handle, nameof(ZLGCAN.ZCAN_InitCAN));
-
-                try
-                {
-                    Reset();
-                }
-                catch { /*ignore*/ }
 
                 ApplyConfigAfterInit(options);
 
@@ -432,11 +433,23 @@ namespace CanKit.Adapter.ZLG
 
                 if ((Options.Features & CanFeature.CanFd) != 0)
                 {
+                    // On ZLG USBCANFD hardware, initialize the CAN FD controller in ISO mode with
+                    // both abit and dbit configured; classic CAN 2.0 frames are transmitted via
+                    // ZCAN_Transmit (ZlgCanClassicTransceiver) at exact abit without bit-stuffing errors.
+                    ZLGCAN.ZCAN_SetValue(_devicePtr, Options.ChannelIndex + "/canfd_standard", "0");
+
                     ZlgErr.ThrowIfError(
                         ZLGCAN.ZCAN_SetValue(
                             _devicePtr,
                             Options.ChannelIndex + "/canfd_abit_baud_rate", bitRate.ToString()),
                         "ZCAN_SetValue(canfd_abit_baud_rate)");
+
+                    uint dataBitRate = Enum.IsDefined(typeof(ZlgDataDaudRate), bitRate) ? bitRate : 2_000_000U;
+                    ZlgErr.ThrowIfError(
+                        ZLGCAN.ZCAN_SetValue(
+                            _devicePtr,
+                            Options.ChannelIndex + "/canfd_dbit_baud_rate", dataBitRate.ToString()),
+                        "ZCAN_SetValue(canfd_dbit_baud_rate)");
                 }
                 else
                 {
@@ -472,13 +485,12 @@ namespace CanKit.Adapter.ZLG
 
             if ((Options.Features & CanFeature.CanFd) != 0)
             {
-                var proto = zlgOption.ProtocolMode == CanProtocolMode.CanFd ? "1" : "0";
-                ZlgErr.ThrowIfError(
-                    ZLGCAN.ZCAN_SetValue(
-                        _devicePtr,
-                        Options.ChannelIndex + "/protocol",
-                        proto),
-                    "ZCAN_SetValue(protocol)");
+                // Keep ZLG CAN FD devices in CAN FD controller mode ("1") so canfd_abit/dbit_baud_rate
+                // always apply cleanly (ZCAN_Transmit still sends standard CAN 2.0 frames).
+                ZLGCAN.ZCAN_SetValue(
+                    _devicePtr,
+                    Options.ChannelIndex + "/protocol",
+                    "1");
             }
 
             if (!zlgOption.ZlgFeatures.HasFlag(ZlgFeature.SkipBitRate))
@@ -605,7 +617,15 @@ namespace CanKit.Adapter.ZLG
         {
             ThrowIfDisposed();
 
-            return (int)ZLGCAN.ZCAN_GetReceiveNum(_handle, (byte)((byte)(Options.ProtocolMode)-1));
+            if (_transceiver is ZlgCanFdTransceiver)
+            {
+                uint classicNum = ZLGCAN.ZCAN_GetReceiveNum(_handle, 0);
+                uint fdNum = ZLGCAN.ZCAN_GetReceiveNum(_handle, 1);
+                ulong total = (ulong)classicNum + fdNum;
+                return total > int.MaxValue ? int.MaxValue : (int)total;
+            }
+
+            return (int)ZLGCAN.ZCAN_GetReceiveNum(_handle, (byte)((byte)(Options.ProtocolMode) - 1));
         }
 
         private void ThrowIfDisposed()

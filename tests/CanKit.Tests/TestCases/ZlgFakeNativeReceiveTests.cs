@@ -1,8 +1,12 @@
 #if FAKE
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
+using CanKit.Abstractions.API.Can.Definitions;
+using CanKit.Abstractions.API.Common.Definitions;
 using CanKit.Adapter.ZLG.Definitions;
 using CanKit.Adapter.ZLG.Native;
+using CanKit.Core;
 using FluentAssertions;
 using Xunit;
 
@@ -60,6 +64,50 @@ public class ZlgFakeNativeReceiveTests
         completed.Should().Be(receiveTask, "the infinite-wait receive should finish once the batch arrives");
         var received = await receiveTask;
         received.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task CanFdMode_ReceivesBothClassicAndFdFramesOnSameChannel()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var txBus = CanBus.Open("zlg://USBCANFD-200U?index=0#ch0", cfg =>
+        {
+            cfg.SetProtocolMode(CanProtocolMode.CanFd).Fd(500_000, 2_000_000);
+        });
+        using var rxBus = CanBus.Open("zlg://USBCANFD-200U?index=0#ch1", cfg =>
+        {
+            cfg.SetProtocolMode(CanProtocolMode.CanFd).Fd(500_000, 2_000_000);
+        });
+
+        var observed = new List<(int Id, CanFrameType Kind, bool Ext, bool Brs, int Len)>();
+        var allArrived = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        rxBus.FrameObserved += (_, e) =>
+        {
+            lock (observed)
+            {
+                observed.Add((e.CanFrame.ID, e.CanFrame.FrameKind, e.CanFrame.IsExtendedFrame, e.CanFrame.BitRateSwitch, e.CanFrame.Len));
+                if (observed.Count >= 3)
+                    allArrived.TrySetResult(true);
+            }
+        };
+
+        var classic20 = CanFrame.Classic(0x1801FFF4, new byte[] { 1, 2, 3, 4, 5, 6, 65, 0 }, isExtendedFrame: true);
+        var fdNoBrs = CanFrame.Fd(0x102, new byte[12], BRS: false, ESI: false, isExtendedFrame: false);
+        var fdWithBrs = CanFrame.Fd(0x205, new byte[64], BRS: true, ESI: false, isExtendedFrame: false);
+
+        txBus.Transmit(in classic20).Should().Be(1);
+        txBus.Transmit(in fdNoBrs).Should().Be(1);
+        txBus.Transmit(in fdWithBrs).Should().Be(1);
+
+        var done = await Task.WhenAny(allArrived.Task, Task.Delay(TimeSpan.FromSeconds(2), ct));
+        done.Should().Be(allArrived.Task, "all 3 mixed frames (CAN 2.0 + CAN FD + CAN FD BRS) should be received on the same CanFd channel");
+
+        lock (observed)
+        {
+            observed.Should().Contain(x => x.Id == 0x1801FFF4 && x.Kind == CanFrameType.Can20 && x.Ext && x.Len == 8);
+            observed.Should().Contain(x => x.Id == 0x102 && x.Kind == CanFrameType.CanFd && !x.Ext && !x.Brs && x.Len == 12);
+            observed.Should().Contain(x => x.Id == 0x205 && x.Kind == CanFrameType.CanFd && !x.Ext && x.Brs && x.Len == 64);
+        }
     }
 
     private static Task<uint> StartReceive(
