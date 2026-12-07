@@ -1,0 +1,106 @@
+# 銆奀anKit 娣卞叆瑙ｆ瀽銆嬧€斺€?涓€鏈悊瑙ｅ鍘傚晢 CAN 閫氫俊搴撶殑鐢靛瓙涔?
+
+> 缁熶竴 路 璺ㄥ钩鍙?路 澶氬巶鍟?路 楂樻€ц兘 鈥斺€?浠庢簮鐮佸嚭鍙戯紝绯荤粺鎷嗚В CanKit 鐨勬灦鏋勮璁′笌宸ョ▼瀹炶返銆?
+
+鏈數瀛愪功浠?[CanKit](https://github.com/pkuyo/CanKit) 婧愮爜涓虹爺绌跺璞★紝閫愬眰鍓栨瀽涓€涓敓浜х骇 C# CAN 閫氫俊搴撶殑璁捐鍝插銆佹娊璞¤竟鐣屼笌瀹炵幇缁嗚妭銆傚叏涔﹂噰鐢?*涓枃 Markdown銆佸垎绔犺妭澶氭枃浠?*鐨勭粍缁囧舰寮忥紝渚夸簬闃呰銆佺淮鎶わ紝涔熶究浜庡鍑轰负 PDF / EPUB / MOBI銆?
+
+---
+
+## 鍏充簬鏈功
+
+- **闈㈠悜璇昏€?*锛氱啛鎮?C# 鍩虹銆佸笇鏈涚悊瑙?CAN 鎬荤嚎閫氫俊銆佹垨鎯宠鍩轰簬 CanKit 杩涜浜屾寮€鍙?/ 閫傞厤鏂扮‖浠剁殑宸ョ▼甯堛€?
+- **闃呰鏂瑰紡**锛氬缓璁寜椤哄簭闃呰銆岀涓€閮ㄥ垎 鈫?绗笁閮ㄥ垎銆嶅缓绔嬫暣浣撹鐭ワ紝涔嬪悗鎸夐渶鏌ラ槄銆岀鍥涢儴鍒?閫傞厤鍣ㄨ瑙ｃ€嶄笌闄勫綍銆?
+- **鍔ㄦ墜瀹炶返**锛?*绗叓閮ㄥ垎銆屽疄鎴樼瘒锛氫粠闆舵瀯寤?MiniCan銆?*浼氱敤 9 绔犲甫浣犳妸 CanKit 鐨勬牳蹇冮鏋朵翰鎵嬪啓涓€閬嶏紙28鈥?6 绔狅級銆傚鏋滃彧鎯崇湅浠ｇ爜銆屾€庝箞鍐欏嚭鏉ョ殑銆嶏紝鍙互璇诲畬鍏ㄤ功鍚庣洿鎺ヤ粠绗?28 绔犲紑濮嬨€?
+- **浠ｇ爜绾﹀畾**锛氫功涓唬鐮佸熀浜?CanKit 涓荤嚎婧愮爜鏁寸悊锛屽寘鐗堟湰绾?`0.5.x`锛涚ず渚嬩笌浠撳簱 `samples/` 鐩綍淇濇寔涓€鑷寸殑鐢ㄦ硶銆?
+- **闃呰鐜**锛欳anKit 鐩爣妗嗘灦涓?`netstandard2.0` / `net8.0` / `net10.0`锛圵indows 骞冲彴棰濆甯?`-windows` 鐩爣锛夈€?
+
+---
+
+## 鍏ㄤ功鐩綍
+
+### 绗竴閮ㄥ垎 路 鑳屾櫙涓庡熀纭€
+- [绗?1 绔?CAN 鎬荤嚎鍩虹](01-can-bus-basics.md) 鈥?鎶ユ枃缁撴瀯銆佷徊瑁併€佷綅鏃跺簭銆侀敊璇鐞?
+- [绗?2 绔?CanKit 椤圭洰姒傝](02-project-overview.md) 鈥?璁捐鐩爣銆佷粨搴撶粨鏋勩€佸寘渚濊禆
+
+### 绗簩閮ㄥ垎 路 鏍稿績鏋舵瀯
+- [绗?3 绔?鏁翠綋鏋舵瀯涓庡垎灞俔(03-architecture.md) 鈥?API / SPI 鍒嗙銆佷緷璧栨柟鍚?
+- [绗?4 绔?鎶借薄灞傝瑙(04-abstractions.md) 鈥?ICanBus / ICanDevice / ITransceiver 涓庢暟鎹粨鏋?
+- [绗?5 绔?缁熶竴甯фā鍨媇(05-frame-model.md) 鈥?CanFrame銆佹爣蹇椾綅銆丏LC 杞崲銆佸唴瀛樻墍鏈夋潈
+- [绗?6 绔?娉ㄥ唽琛ㄤ笌鑷姩鍙戠幇](06-registry.md) 鈥?CanRegistry銆佺壒鎬ф壂鎻忋€佹敞鍐岀閬?
+- [绗?7 绔?闂ㄩ潰涓庣鐐圭郴缁焆(07-endpoints-facade.md) 鈥?CanBus.Open銆丒ndpoint 瑙ｆ瀽銆佽兘鍔涘梾鎺?
+- [绗?8 绔?SPI 鎵╁睍鎺ュ彛](08-spi-interfaces.md) 鈥?Factory / Provider / Register 涓夊ぇ鎵╁睍鐐?
+
+### 绗笁閮ㄥ垎 路 杩愯鏃朵笌骞跺彂
+- [绗?9 绔?鏀跺彂娴佹按绾夸笌鑳屽帇](09-async-pipeline.md) 鈥?AsyncFramePipe銆丆hannel銆佸紓甯镐紶鎾?
+- [绗?10 绔?鍛ㄦ湡鍙戦€佷笌楂樼簿搴﹀畾鏃禲(10-periodic-timing.md) 鈥?SoftwarePeriodicTx銆丳reciseDelay
+- [绗?11 绔?浣嶆椂搴忔眰瑙ｅ櫒](11-bit-timing.md) 鈥?BitTimingSolver 绠楁硶璇﹁В
+- [绗?12 绔?閿欒澶勭悊涓庤瘖鏂璢(12-errors-diagnostics.md) 鈥?浜嬩欢妯″瀷銆佸紓甯哥瓥鐣ャ€佹棩蹇?
+
+### 绗洓閮ㄥ垎 路 閫傞厤鍣ㄨ瑙?
+- [绗?13 绔?閫傞厤鍣ㄥ叡鎬фā寮廬(13-adapter-patterns.md) 鈥?浜斾綅涓€浣撶殑閫傞厤鍣ㄩ鏋?
+- [绗?14 绔?PCAN锛圥eak锛夐€傞厤鍣╙(14-pcan.md)
+- [绗?15 绔?Kvaser 閫傞厤鍣╙(15-kvaser.md)
+- [绗?16 绔?SocketCAN 閫傞厤鍣╙(16-socketcan.md)
+- [绗?17 绔?ZLG锛堝懆绔嬪姛锛夐€傞厤鍣╙(17-zlg.md)
+- [绗?18 绔?Vector 閫傞厤鍣╙(18-vector.md)
+- [绗?19 绔?ControlCAN 閫傞厤鍣╙(19-controlcan.md)
+- [绗?20 绔?Virtual 铏氭嫙閫傞厤鍣╙(20-virtual.md)
+
+### 绗簲閮ㄥ垎 路 涓婂眰鍗忚
+- [绗?21 绔?ISO-TP 鍗忚鍩虹](21-isotp-basics.md) 鈥?ISO 15765-2 鎶ユ枃涓庢祦鎺?
+- [绗?22 绔?ISO-TP 瀹炵幇鍓栨瀽](22-isotp-internals.md) 鈥?FrameCodec銆侀€氶亾鐘舵€佹満銆佽皟搴﹀櫒
+
+### 绗叚閮ㄥ垎 路 杩涢樁涓婚
+- [绗?23 绔?鍘熺敓浜掓搷浣滀笌 Fake 鍚庣](23-native-interop.md)
+- [绗?24 绔?鎬ц兘涓庡唴瀛樹紭鍖朷(24-performance-memory.md)
+- [绗?25 绔?娴嬭瘯涓庤川閲忎繚闅淽(25-testing-quality.md)
+
+### 绗竷閮ㄥ垎 路 瀹炴垬涓庢渚?
+- [绗?26 绔?瀹炴垬妗堜緥宸＄ぜ](26-practice-cases.md)
+- [绗?27 绔?缂栧啓鑷畾涔夐€傞厤鍣╙(27-custom-adapter.md)
+
+### 绗叓閮ㄥ垎 路 瀹炴垬绡囷細浠庨浂鏋勫缓 MiniCan
+- [绗?28 绔?瀹炴垬瑙勫垝锛氱洰鏍囥€佽竟鐣屼笌閲岀▼纰慮(28-hands-on-overview.md)
+- [绗?29 绔?閲岀▼纰?1锛氱粺涓€甯фā鍨媇(29-hands-on-frame.md)
+- [绗?30 绔?閲岀▼纰?2锛欰PI 濂戠害涓庨厤缃櫒](30-hands-on-contracts.md)
+- [绗?31 绔?閲岀▼纰?3锛氭敞鍐岃〃涓庤嚜鍔ㄥ彂鐜癩(31-hands-on-registry.md)
+- [绗?32 绔?閲岀▼纰?4锛氶棬闈笌绔偣绯荤粺](32-hands-on-facade.md)
+- [绗?33 绔?閲岀▼纰?5锛氬疄鐜扮涓€涓€傞厤鍣╙(33-hands-on-adapter.md)
+- [绗?34 绔?閲岀▼纰?6锛氬紓姝ユ祦姘寸嚎涓庤儗鍘媇(34-hands-on-pipeline.md)
+- [绗?35 绔?閲岀▼纰?7锛氬懆鏈熷彂閫併€佽繃婊や笌璇婃柇](35-hands-on-periodic-filter-diag.md)
+- [绗?36 绔?鏀跺畼锛氭帴鍏ョ湡瀹炵‖浠朵笌楠屾敹](36-hands-on-wrapup.md)
+
+### 闄勫綍
+- [闄勫綍 A Endpoint 鍙傝€冩墜鍐宂(a-endpoint-reference.md)
+- [闄勫綍 B API 閫熸煡琛╙(b-api-cheatsheet.md)
+- [闄勫綍 C 琛屼负宸紓瀵圭収琛╙(c-behavior-matrix.md)
+- [闄勫綍 D 甯歌闂涓庢晠闅滄帓鏌(d-faq-troubleshooting.md)
+- [闄勫綍 E 鏈琛╙(e-glossary.md)
+
+
+---
+
+## 濡備綍瀵煎嚭涓?PDF / EPUB / MOBI
+
+鏈功涓虹函 Markdown锛屾帹鑽愪互涓嬪伐鍏烽摼锛?
+
+```bash
+# 鏂瑰紡涓€锛歅andoc锛堝崟绔犲鍑?PDF锛岄渶 LaTeX 鎴栦娇鐢?HTML 寮曟搸锛?
+pandoc 01-can-bus-basics.md -o ch01.pdf --pdf-engine=xelatex -V CJKmainfont="Microsoft YaHei"
+
+# 鏂瑰紡浜岋細Pandoc锛堝叏涔﹀悎骞跺鍑?EPUB锛?
+pandoc README.md 0*.md 1*.md 2*.md a-*.md b-*.md c-*.md d-*.md e-*.md \
+       -o cankit-ebook.epub --toc --metadata title="CanKit 娣卞叆瑙ｆ瀽"
+
+# 鏂瑰紡涓夛細VS Code 鎻掍欢 Markdown PDF / Markdown Preview Enhanced
+```
+
+> 鎻愮ず锛氬鍑?PDF 鏃惰纭繚鎵€閫夊瓧浣撴敮鎸佷腑鏂囧瓧褰紙濡?`Microsoft YaHei`銆乣Source Han Sans`锛夈€?
+
+---
+
+## 鐗堟潈涓庤嚧璋?
+
+鏈功鍐呭鍩轰簬 CanKit 椤圭洰婧愮爜鏁寸悊锛孋anKit 渚濆叾浠撳簱 `LICENSE` 鎺堟潈鍙戝竷銆備功涓唬鐮佺墖娈电増鏉冨綊鍘熶綔鑰呮墍鏈夈€?
+
+绁濋槄璇绘剦蹇?馃殫馃挩

@@ -1,0 +1,6 @@
+# 构建中间产物（book.md / book.html / book.raw.pdf / preview.png）
+.build/
+
+# 本电子书为 Markdown 源 + 构建脚本，PDF 产物在 dist/ 中
+# 若你不想把 PDF 纳入版本管理，取消下面一行的注释：
+# dist/
